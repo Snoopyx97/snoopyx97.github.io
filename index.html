@@ -3,199 +3,206 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>VentePro BlackGold</title>
-
+<title>Calculateur Pro</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
 body{
-margin:0;
-font-family:-apple-system,BlinkMacSystemFont,Segoe UI;
-background:#0c0c0f;
+background:#0d0d0d;
 color:#d4af37;
-}
-
-.container{
-max-width:480px;
-margin:auto;
+font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto;
+margin:0;
 padding:20px;
 }
-
+.container{
+max-width:500px;
+margin:auto;
+}
 h1{
 text-align:center;
-font-weight:600;
-margin-bottom:25px;
+margin-bottom:30px;
 }
-
-.card{
-background:#111114;
-padding:20px;
-border-radius:16px;
-margin-bottom:20px;
-box-shadow:0 0 20px rgba(212,175,55,0.15);
-}
-
 input{
 width:100%;
 padding:12px;
 margin:8px 0;
-border-radius:10px;
+background:#1a1a1a;
 border:1px solid #d4af37;
-background:#0f0f12;
-color:#d4af37;
+color:#fff;
+border-radius:8px;
 font-size:16px;
 }
-
+.result{
+font-size:20px;
+margin-top:15px;
+padding:10px;
+background:#1a1a1a;
+border-radius:8px;
+}
 button{
 width:100%;
 padding:12px;
 margin-top:10px;
-border:none;
-border-radius:10px;
 background:#d4af37;
-color:black;
-font-weight:600;
-font-size:16px;
+border:none;
+border-radius:8px;
+font-weight:bold;
+cursor:pointer;
 }
-
-.result{
-margin-top:15px;
-font-size:18px;
-font-weight:600;
+button:hover{
+opacity:0.8;
 }
-
+canvas{
+margin-top:30px;
+background:#111;
+border-radius:8px;
+padding:10px;
+}
 .history{
+margin-top:20px;
+background:#111;
+padding:10px;
+border-radius:8px;
 max-height:200px;
-overflow:auto;
+overflow-y:auto;
+}
+.history-item{
+border-bottom:1px solid #333;
+padding:6px 0;
 font-size:14px;
 }
-
-canvas{
-margin-top:15px;
-background:#0f0f12;
-border-radius:10px;
+@media(max-width:600px){
+body{padding:15px;}
 }
 </style>
 </head>
-
 <body>
 <div class="container">
+<h1>Calculateur Client</h1>
 
-<h1>VentePro</h1>
+<label>Prix unitaire (€)</label>
+<input type="number" id="prix" step="0.01">
 
-<div class="card">
-<h3>Prix Unitaire</h3>
-<input type="number" id="price" placeholder="Ex: 120">
+<label>Client a (€)</label>
+<input type="number" id="argent" step="0.01">
+
+<label>Ou nombre d'unités</label>
+<input type="number" id="quantite" step="1">
+
+<div class="result" id="resultat">
+Résultat dynamique
 </div>
 
-<div class="card">
-<h3>Client a X€</h3>
-<input type="number" id="money" placeholder="Ex: 1000">
-<button onclick="calculateFromMoney()">Calculer</button>
-<div class="result" id="resultMoney"></div>
-</div>
+<button onclick="valider()">Valider transaction</button>
+<button onclick="effacerHistorique()">Effacer historique</button>
 
-<div class="card">
-<h3>Je veux X unités</h3>
-<input type="number" id="units" placeholder="Ex: 8">
-<button onclick="calculateFromUnits()">Calculer</button>
-<div class="result" id="resultUnits"></div>
-</div>
+<div class="history" id="historique"></div>
 
-<div class="card">
-<h3>Historique Transactions</h3>
-<div class="history" id="history"></div>
-<button onclick="clearHistory()">Effacer</button>
-</div>
-
-<div class="card">
-<h3>Graphique Revenus</h3>
-<canvas id="chart" width="400" height="200"></canvas>
-</div>
+<canvas id="graphique"></canvas>
 
 </div>
 
 <script>
-let transactions = JSON.parse(localStorage.getItem("transactions")) || []
+let historique = JSON.parse(localStorage.getItem("historique")) || [];
 
-function save(){
-localStorage.setItem("transactions",JSON.stringify(transactions))
-renderHistory()
-drawChart()
+const prixInput = document.getElementById("prix");
+const argentInput = document.getElementById("argent");
+const quantiteInput = document.getElementById("quantite");
+const resultatDiv = document.getElementById("resultat");
+
+prixInput.addEventListener("input", calculer);
+argentInput.addEventListener("input", calculer);
+quantiteInput.addEventListener("input", calculer);
+
+function calculer(){
+let prix = parseFloat(prixInput.value);
+let argent = parseFloat(argentInput.value);
+let quantite = parseFloat(quantiteInput.value);
+
+if(prix > 0){
+if(argent > 0){
+let q = (argent / prix).toFixed(2);
+resultatDiv.innerHTML = q + " unités possibles";
+}
+else if(quantite > 0){
+let total = (quantite * prix).toFixed(2);
+resultatDiv.innerHTML = total + " € total";
+}
+else{
+resultatDiv.innerHTML = "Résultat dynamique";
+}
+}
 }
 
-function calculateFromMoney(){
-let price = parseFloat(priceInput())
-let money = parseFloat(document.getElementById("money").value)
-if(price>0 && money>0){
-let qty = Math.floor(money/price)
-let total = qty*price
-document.getElementById("resultMoney").innerHTML =
-qty+" unités<br>Total: "+total+" €"
-addTransaction(qty,total)
-}
-}
+function valider(){
+let prix = parseFloat(prixInput.value);
+let argent = parseFloat(argentInput.value);
+let quantite = parseFloat(quantiteInput.value);
 
-function calculateFromUnits(){
-let price = parseFloat(priceInput())
-let units = parseFloat(document.getElementById("units").value)
-if(price>0 && units>0){
-let total = units*price
-document.getElementById("resultUnits").innerHTML =
-"Total à payer: "+total+" €"
-addTransaction(units,total)
-}
-}
+if(!prix) return;
 
-function priceInput(){
-return document.getElementById("price").value
+let transaction;
+
+if(argent){
+let q = (argent/prix).toFixed(2);
+transaction = {date:new Date().toLocaleString(), montant:argent};
+}
+else if(quantite){
+let total = (quantite*prix).toFixed(2);
+transaction = {date:new Date().toLocaleString(), montant:total};
+}
+else return;
+
+historique.push(transaction);
+localStorage.setItem("historique",JSON.stringify(historique));
+afficherHistorique();
+updateGraph();
 }
 
-function addTransaction(qty,total){
-transactions.push({
-date:new Date().toLocaleTimeString(),
-qty:qty,
-total:total
-})
-save()
+function afficherHistorique(){
+const div = document.getElementById("historique");
+div.innerHTML="";
+historique.slice().reverse().forEach(t=>{
+div.innerHTML += `<div class="history-item">${t.date} - ${t.montant} €</div>`;
+});
 }
 
-function renderHistory(){
-let html=""
-transactions.slice().reverse().forEach(t=>{
-html+=t.date+" | "+t.qty+" unités | "+t.total+" €<br>"
-})
-document.getElementById("history").innerHTML=html
+function effacerHistorique(){
+historique=[];
+localStorage.removeItem("historique");
+afficherHistorique();
+updateGraph();
 }
 
-function clearHistory(){
-transactions=[]
-save()
+let ctx = document.getElementById("graphique").getContext("2d");
+let chart = new Chart(ctx,{
+type:"line",
+data:{
+labels:historique.map(h=>h.date),
+datasets:[{
+label:"Historique €",
+data:historique.map(h=>h.montant),
+borderColor:"#d4af37",
+backgroundColor:"rgba(212,175,55,0.2)"
+}]
+},
+options:{
+responsive:true,
+plugins:{legend:{labels:{color:"#d4af37"}}},
+scales:{
+x:{ticks:{color:"#d4af37"}},
+y:{ticks:{color:"#d4af37"}}
+}
+}
+});
+
+function updateGraph(){
+chart.data.labels = historique.map(h=>h.date);
+chart.data.datasets[0].data = historique.map(h=>h.montant);
+chart.update();
 }
 
-function drawChart(){
-let canvas=document.getElementById("chart")
-let ctx=canvas.getContext("2d")
-ctx.clearRect(0,0,canvas.width,canvas.height)
-
-let revenues=transactions.map(t=>t.total)
-let max=Math.max(...revenues,100)
-
-ctx.strokeStyle="#d4af37"
-ctx.lineWidth=2
-ctx.beginPath()
-
-revenues.forEach((val,i)=>{
-let x=(i*(canvas.width/(revenues.length||1)))
-let y=canvas.height-(val/max*canvas.height)
-if(i===0){ctx.moveTo(x,y)}
-else{ctx.lineTo(x,y)}
-})
-
-ctx.stroke()
-}
-
-renderHistory()
-drawChart()
+afficherHistorique();
+updateGraph();
 </script>
-
 </body>
 </html>
