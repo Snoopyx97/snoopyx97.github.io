@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VentePro BlackGold</title>
+
+<style>
+body{
+margin:0;
+font-family:-apple-system,BlinkMacSystemFont,Segoe UI;
+background:#0c0c0f;
+color:#d4af37;
+}
+
+.container{
+max-width:480px;
+margin:auto;
+padding:20px;
+}
+
+h1{
+text-align:center;
+font-weight:600;
+margin-bottom:25px;
+}
+
+.card{
+background:#111114;
+padding:20px;
+border-radius:16px;
+margin-bottom:20px;
+box-shadow:0 0 20px rgba(212,175,55,0.15);
+}
+
+input{
+width:100%;
+padding:12px;
+margin:8px 0;
+border-radius:10px;
+border:1px solid #d4af37;
+background:#0f0f12;
+color:#d4af37;
+font-size:16px;
+}
+
+button{
+width:100%;
+padding:12px;
+margin-top:10px;
+border:none;
+border-radius:10px;
+background:#d4af37;
+color:black;
+font-weight:600;
+font-size:16px;
+}
+
+.result{
+margin-top:15px;
+font-size:18px;
+font-weight:600;
+}
+
+.history{
+max-height:200px;
+overflow:auto;
+font-size:14px;
+}
+
+canvas{
+margin-top:15px;
+background:#0f0f12;
+border-radius:10px;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<h1>VentePro</h1>
+
+<div class="card">
+<h3>Prix Unitaire</h3>
+<input type="number" id="price" placeholder="Ex: 120">
+</div>
+
+<div class="card">
+<h3>Client a X€</h3>
+<input type="number" id="money" placeholder="Ex: 1000">
+<button onclick="calculateFromMoney()">Calculer</button>
+<div class="result" id="resultMoney"></div>
+</div>
+
+<div class="card">
+<h3>Je veux X unités</h3>
+<input type="number" id="units" placeholder="Ex: 8">
+<button onclick="calculateFromUnits()">Calculer</button>
+<div class="result" id="resultUnits"></div>
+</div>
+
+<div class="card">
+<h3>Historique Transactions</h3>
+<div class="history" id="history"></div>
+<button onclick="clearHistory()">Effacer</button>
+</div>
+
+<div class="card">
+<h3>Graphique Revenus</h3>
+<canvas id="chart" width="400" height="200"></canvas>
+</div>
+
+</div>
+
+<script>
+let transactions = JSON.parse(localStorage.getItem("transactions")) || []
+
+function save(){
+localStorage.setItem("transactions",JSON.stringify(transactions))
+renderHistory()
+drawChart()
+}
+
+function calculateFromMoney(){
+let price = parseFloat(priceInput())
+let money = parseFloat(document.getElementById("money").value)
+if(price>0 && money>0){
+let qty = Math.floor(money/price)
+let total = qty*price
+document.getElementById("resultMoney").innerHTML =
+qty+" unités<br>Total: "+total+" €"
+addTransaction(qty,total)
+}
+}
+
+function calculateFromUnits(){
+let price = parseFloat(priceInput())
+let units = parseFloat(document.getElementById("units").value)
+if(price>0 && units>0){
+let total = units*price
+document.getElementById("resultUnits").innerHTML =
+"Total à payer: "+total+" €"
+addTransaction(units,total)
+}
+}
+
+function priceInput(){
+return document.getElementById("price").value
+}
+
+function addTransaction(qty,total){
+transactions.push({
+date:new Date().toLocaleTimeString(),
+qty:qty,
+total:total
+})
+save()
+}
+
+function renderHistory(){
+let html=""
+transactions.slice().reverse().forEach(t=>{
+html+=t.date+" | "+t.qty+" unités | "+t.total+" €<br>"
+})
+document.getElementById("history").innerHTML=html
+}
+
+function clearHistory(){
+transactions=[]
+save()
+}
+
+function drawChart(){
+let canvas=document.getElementById("chart")
+let ctx=canvas.getContext("2d")
+ctx.clearRect(0,0,canvas.width,canvas.height)
+
+let revenues=transactions.map(t=>t.total)
+let max=Math.max(...revenues,100)
+
+ctx.strokeStyle="#d4af37"
+ctx.lineWidth=2
+ctx.beginPath()
+
+revenues.forEach((val,i)=>{
+let x=(i*(canvas.width/(revenues.length||1)))
+let y=canvas.height-(val/max*canvas.height)
+if(i===0){ctx.moveTo(x,y)}
+else{ctx.lineTo(x,y)}
+})
+
+ctx.stroke()
+}
+
+renderHistory()
+drawChart()
+</script>
+
+</body>
+</html>
