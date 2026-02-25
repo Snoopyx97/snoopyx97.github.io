@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Calculateur Pro</title>
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<title>Devis Dynamique</title>
+
 <style>
 body{
 background:#0d0d0d;
@@ -13,31 +13,43 @@ font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto;
 margin:0;
 padding:20px;
 }
+
 .container{
-max-width:500px;
+max-width:480px;
 margin:auto;
 }
+
 h1{
 text-align:center;
-margin-bottom:30px;
+margin-bottom:25px;
 }
+
+label{
+font-size:14px;
+}
+
 input{
-width:100%;
-padding:12px;
+width:calc(100% - 28px); /* réduction ≈ 0,7cm */
+padding:10px;
 margin:8px 0;
 background:#1a1a1a;
 border:1px solid #d4af37;
 color:#fff;
 border-radius:8px;
 font-size:16px;
+box-sizing:border-box;
 }
+
 .result{
 font-size:20px;
 margin-top:15px;
 padding:10px;
 background:#1a1a1a;
 border-radius:8px;
+width:calc(100% - 10px);
+box-sizing:border-box;
 }
+
 button{
 width:100%;
 padding:12px;
@@ -48,36 +60,36 @@ border-radius:8px;
 font-weight:bold;
 cursor:pointer;
 }
+
 button:hover{
-opacity:0.8;
+opacity:0.85;
 }
-canvas{
-margin-top:30px;
-background:#111;
-border-radius:8px;
-padding:10px;
-}
+
 .history{
 margin-top:20px;
 background:#111;
 padding:10px;
 border-radius:8px;
-max-height:200px;
+max-height:250px;
 overflow-y:auto;
+font-size:14px;
 }
+
 .history-item{
 border-bottom:1px solid #333;
 padding:6px 0;
-font-size:14px;
 }
+
 @media(max-width:600px){
 body{padding:15px;}
 }
 </style>
 </head>
+
 <body>
 <div class="container">
-<h1>Calculateur Client</h1>
+
+<h1>Devis Dynamique</h1>
 
 <label>Prix unitaire (€)</label>
 <input type="number" id="prix" step="0.01">
@@ -96,8 +108,6 @@ Résultat dynamique
 <button onclick="effacerHistorique()">Effacer historique</button>
 
 <div class="history" id="historique"></div>
-
-<canvas id="graphique"></canvas>
 
 </div>
 
@@ -118,7 +128,11 @@ let prix = parseFloat(prixInput.value);
 let argent = parseFloat(argentInput.value);
 let quantite = parseFloat(quantiteInput.value);
 
-if(prix > 0){
+if(!prix || prix <= 0){
+resultatDiv.innerHTML = "Entrer un prix valide";
+return;
+}
+
 if(argent > 0){
 let q = (argent / prix).toFixed(2);
 resultatDiv.innerHTML = q + " unités possibles";
@@ -131,7 +145,6 @@ else{
 resultatDiv.innerHTML = "Résultat dynamique";
 }
 }
-}
 
 function valider(){
 let prix = parseFloat(prixInput.value);
@@ -140,22 +153,24 @@ let quantite = parseFloat(quantiteInput.value);
 
 if(!prix) return;
 
-let transaction;
+let montant;
 
-if(argent){
-let q = (argent/prix).toFixed(2);
-transaction = {date:new Date().toLocaleString(), montant:argent};
+if(argent > 0){
+montant = argent.toFixed(2);
 }
-else if(quantite){
-let total = (quantite*prix).toFixed(2);
-transaction = {date:new Date().toLocaleString(), montant:total};
+else if(quantite > 0){
+montant = (quantite * prix).toFixed(2);
 }
 else return;
 
-historique.push(transaction);
+historique.push({
+date:new Date().toLocaleString(),
+montant:parseFloat(montant)
+});
+
 localStorage.setItem("historique",JSON.stringify(historique));
+
 afficherHistorique();
-updateGraph();
 }
 
 function afficherHistorique(){
@@ -170,39 +185,9 @@ function effacerHistorique(){
 historique=[];
 localStorage.removeItem("historique");
 afficherHistorique();
-updateGraph();
-}
-
-let ctx = document.getElementById("graphique").getContext("2d");
-let chart = new Chart(ctx,{
-type:"line",
-data:{
-labels:historique.map(h=>h.date),
-datasets:[{
-label:"Historique €",
-data:historique.map(h=>h.montant),
-borderColor:"#d4af37",
-backgroundColor:"rgba(212,175,55,0.2)"
-}]
-},
-options:{
-responsive:true,
-plugins:{legend:{labels:{color:"#d4af37"}}},
-scales:{
-x:{ticks:{color:"#d4af37"}},
-y:{ticks:{color:"#d4af37"}}
-}
-}
-});
-
-function updateGraph(){
-chart.data.labels = historique.map(h=>h.date);
-chart.data.datasets[0].data = historique.map(h=>h.montant);
-chart.update();
 }
 
 afficherHistorique();
-updateGraph();
 </script>
 </body>
 </html>
